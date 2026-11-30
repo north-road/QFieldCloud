@@ -23,8 +23,11 @@ class StorageCard(StatCard[StorageStats]):
 
     name = "storage"
     title = _("Total project storage")
-    hint = _("The size of every version of the project files.")
+    hint = _(
+        "The size of every version of the project files. The period does not change it."
+    )
     order = 3
+    uses_period = False
 
     def compute_stats(self) -> StorageStats:
         project_files_bytes = Project.objects.aggregate(

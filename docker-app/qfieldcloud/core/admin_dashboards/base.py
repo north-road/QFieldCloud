@@ -49,6 +49,7 @@ class BaseCard(ABC, Generic[StatsT]):
         title: the title at the top of the card
         hint: the text shown when hovering the info icon
         order: the position on the dashboard, lowest first
+        uses_period: whether the stats depend on the period, otherwise they are computed and cached once for every period
         version: bump it whenever the shape of the stats changes, so stale cached stats are ignored
         period: the key of the picked period in `DASHBOARD_PERIODS`
         period_duration: how far back from now the picked period goes
@@ -59,6 +60,7 @@ class BaseCard(ABC, Generic[StatsT]):
     title: StrOrPromise
     hint: StrOrPromise
     order = 0
+    uses_period = True
     version = 1
 
     def __init__(self, period: str) -> None:
@@ -68,6 +70,9 @@ class BaseCard(ABC, Generic[StatsT]):
     @classmethod
     def get_cache_key(cls, period: str) -> str:
         """Returns the cache key of the stats of the card for a given `period`."""
+        if not cls.uses_period:
+            return f"admin:dashboard:{cls.name}:v{cls.version}"
+
         return f"admin:dashboard:{cls.name}:{period}:v{cls.version}"
 
     @abstractmethod
@@ -267,13 +272,14 @@ class CardRegistry:
 
     def clear_cache(self) -> None:
         """Removes the cached stats of every card and period, so the next dashboard view recomputes them."""
-        cache_keys = []
+        # a set, as a card that does not use the period has the same key for every period
+        cache_keys = set()
 
         for card_class in self._card_classes.values():
             for period in DASHBOARD_PERIODS:
-                cache_keys.append(card_class.get_cache_key(period))
+                cache_keys.add(card_class.get_cache_key(period))
 
-        cache.delete_many(cache_keys)
+        cache.delete_many(list(cache_keys))
 
 
 def get_dashboard_card_context(
