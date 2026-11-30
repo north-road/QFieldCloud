@@ -72,6 +72,7 @@ from unfold.widgets import (
 )
 
 from qfieldcloud.core.admin_dashboards import clear_admin_dashboards_cache
+from qfieldcloud.core.admin_dashboards.base import CardRegistry, CardT
 from qfieldcloud.core.admin_dashboards.utils import get_period
 from qfieldcloud.core.models import (
     ApplyJob,
@@ -115,11 +116,18 @@ class QfcAdminSite(UnfoldAdminSite):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
+        # the cards of the admin dashboard
+        self.card_registry = CardRegistry()
+
         # a little trick, to ensure that the `qfc_admin_site` has all the models registered on the Django's default admin site
         self._registry.update(admin.site._registry)
 
         for _model, model_admin in self._registry.items():
             model_admin.admin_site = self
+
+    def register_card(self, card_class: type[CardT]) -> type[CardT]:
+        """Shows the card on the admin dashboard, use it as a class decorator."""
+        return self.card_registry.register(card_class)
 
     def login(
         self, request: HttpRequest, extra_context: dict[str, Any] | None = None
