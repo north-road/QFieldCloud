@@ -1060,7 +1060,7 @@ UNFOLD = {
         },
     },
     "COMMAND": {"show_history": True},
-    "DASHBOARD_CALLBACK": "qfieldcloud.core.admin_dashboards.admin_dashboard_callback",
+    "DASHBOARD_CALLBACK": "qfieldcloud.core.admin_dashboards.callback.admin_dashboard_callback",
 }
 
 # Whitelabel configuration
