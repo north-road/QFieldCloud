@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
+from unfold.views import ChangeList
 
 from qfieldcloud.authentication.models import AuthToken
 from qfieldcloud.core.admin import QFieldCloudModelAdmin, qfc_admin_site
@@ -53,6 +54,17 @@ class AuthTokenClientTypeFilter(admin.SimpleListFilter):
         return queryset.filter(Q(client_type=value))
 
 
+class AuthTokenChangeList(ChangeList):
+    def get_filters_params(
+        self, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Returns the filters of the tokens list, without the `period` of the active users card, which is not a field of the tokens."""
+        lookup_params = super().get_filters_params(params)
+        lookup_params.pop("period", None)
+
+        return lookup_params
+
+
 class AuthTokenAdmin(QFieldCloudModelAdmin):
     list_display = ("user", "created_at", "expires_at", "last_used_at", "client_type")
     readonly_fields = (
@@ -88,6 +100,9 @@ class AuthTokenAdmin(QFieldCloudModelAdmin):
         )
 
         return super().changelist_view(request, extra_context)
+
+    def get_changelist(self, request: HttpRequest, **kwargs: Any) -> type[ChangeList]:
+        return AuthTokenChangeList
 
     def expire_selected_tokens(self, request: HttpRequest, queryset: QuerySet) -> None:
         """Sets a set of tokens to expired by updating the `expires_at` date to now. Expires only valid tokens."""
