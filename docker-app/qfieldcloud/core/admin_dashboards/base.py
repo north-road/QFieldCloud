@@ -20,11 +20,16 @@ CardT = TypeVar("CardT", bound="BaseCard[Any]")
 
 
 class DashboardCardBreakdownRow(TypedDict):
-    # The name of the row.
+    """A row of a `StatBreakdownCard`.
+
+    Attributes:
+        label: the name of the row
+        count: the number shown at the end of the row
+        percent: how much of the total this row is, from 0 to 100, also sets how wide its bar is
+    """
+
     label: StrOrPromise
-    # The number shown at the end of the row.
     count: int
-    # How much of the total this row is, from 0 to 100. Also sets how wide its bar is.
     percent: int
 
 

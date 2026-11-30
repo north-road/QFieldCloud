@@ -13,13 +13,19 @@ from qfieldcloud.core.models import Person, User
 
 
 class ActiveUsersStats(TypedDict):
-    # Number of distinct active users
+    """The stats shared by the active users cards.
+
+    Attributes:
+        total_active_users: the distinct active users
+        web_login_count: the distinct active users that logged in on the web
+        client_type_counts: the distinct active users per token client type, a user may count in several client types
+        project_active_count: the distinct active users that also pushed a delta or triggered a job
+        computed_at: when the stats were computed
+    """
+
     total_active_users: int
-    # Number of distinct active users that logged in on the web.
     web_login_count: int
-    # Number of distinct active users per token client type. A user may be counted in several client types.
     client_type_counts: dict[str, int]
-    # Number of the distinct active users that also pushed a delta or triggered a job.
     project_active_count: int
     computed_at: datetime
 

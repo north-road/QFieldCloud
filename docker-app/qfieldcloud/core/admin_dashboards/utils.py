@@ -7,9 +7,14 @@ from django_stubs_ext import StrOrPromise
 
 
 class DashboardPeriod(TypedDict):
-    # The name shown in the period picker, e.g. "Last 30 days".
+    """A period of the dashboard period picker.
+
+    Attributes:
+        title: the name shown in the period picker, e.g. "Last 30 days"
+        duration: how far back from now the period goes
+    """
+
     title: StrOrPromise
-    # How far back from now the period goes.
     duration: timedelta
 
 
