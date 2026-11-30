@@ -2,15 +2,15 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from functools import cached_property
 from operator import attrgetter, itemgetter
-from typing import Any, Generic, TypedDict, TypeVar
+from typing import Any, Generic, TypedDict, TypeVar, cast
 
+from constance import config
 from django.core.cache import cache
 from django.http import HttpRequest
 from django_stubs_ext import StrOrPromise
 
 from qfieldcloud.core.admin_dashboards.utils import (
     DASHBOARD_PERIODS,
-    get_or_compute_cached,
     get_period,
     get_period_context,
 )
@@ -66,9 +66,18 @@ class BaseCard(ABC, Generic[StatsT]):
 
     @cached_property
     def stats(self) -> StatsT:
-        """Returns the stats of the card, from the cache, or computes them if not cached."""
-        return get_or_compute_cached(
-            self.get_cache_key(self.period), self.compute_stats
+        """Returns the stats of the card from the cache, or computes them and caches them in `ADMIN_DASHBOARDS_CACHE_TTL_MINUTES`.
+
+        A TTL of 0 disables the cache. If the cache is unreachable, the stats are computed on every call.
+        """
+        cache_ttl_s = config.ADMIN_DASHBOARDS_CACHE_TTL_MINUTES * 60
+
+        # `get_or_set` returns whatever `compute_stats` returns or what was cached from it
+        return cast(
+            "StatsT",
+            cache.get_or_set(
+                self.get_cache_key(self.period), self.compute_stats, cache_ttl_s
+            ),
         )
 
 
