@@ -17,15 +17,6 @@ class DashboardPeriod(TypedDict):
     duration: timedelta
 
 
-class DashboardCardBreakdownRow(TypedDict):
-    # The name of the row.
-    label: StrOrPromise
-    # The number shown at the end of the row.
-    count: int
-    # How much of the total this row is, from 0 to 100. Also sets how wide its bar is.
-    percent: int
-
-
 # The periods an admin can pick for the dashboard, each counted back from now.
 # The key is used in the `period` parameter and in the cache keys of the cards.
 DASHBOARD_PERIODS: dict[str, DashboardPeriod] = {

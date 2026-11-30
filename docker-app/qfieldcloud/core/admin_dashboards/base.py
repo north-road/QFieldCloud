@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from functools import cached_property
 from operator import attrgetter, itemgetter
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypedDict, TypeVar
 
 from django.core.cache import cache
 from django.http import HttpRequest
@@ -10,7 +10,6 @@ from django_stubs_ext import StrOrPromise
 
 from qfieldcloud.core.admin_dashboards.utils import (
     DASHBOARD_PERIODS,
-    DashboardCardBreakdownRow,
     get_or_compute_cached,
     get_period,
     get_period_context,
@@ -18,6 +17,15 @@ from qfieldcloud.core.admin_dashboards.utils import (
 
 StatsT = TypeVar("StatsT", bound=Mapping[str, object])
 CardT = TypeVar("CardT", bound="BaseCard[Any]")
+
+
+class DashboardCardBreakdownRow(TypedDict):
+    # The name of the row.
+    label: StrOrPromise
+    # The number shown at the end of the row.
+    count: int
+    # How much of the total this row is, from 0 to 100. Also sets how wide its bar is.
+    percent: int
 
 
 class BaseCard(ABC, Generic[StatsT]):
