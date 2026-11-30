@@ -4,4 +4,5 @@ from qfieldcloud.core.admin_dashboards import (  # noqa: F401
     active_users,
     new_jobs,
     new_projects,
+    storage_sizes,
 )
