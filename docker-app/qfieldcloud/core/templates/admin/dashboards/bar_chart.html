@@ -1,0 +1,34 @@
+{% load humanize unfold %}
+
+{% comment %}
+Shows a bar chart of items counted over time, such as the new projects of each day of a given period.
+
+A bar covers an hour, a calendar day or a week, depending on the period. Above the chart, the total of all bars is shown.
+Extend `BarChartCard` to show a card with this template.
+
+Args:
+    card: the card to render, a `BarChartCard` with:
+        title: the title in the card header
+        hint: the text shown on hover of the info icon next to the title
+        value: the total, shown as the big number
+        stats: the stats of the card, their `computed_at` is shown as "Updated 5 minutes ago"
+        chart_data: the `Chart.js` data as `JSON`, with the labels of the bars and a dataset per series
+        chart_options: the `Chart.js` options as `JSON`, see `get_bar_chart_options`
+{% endcomment %}
+{% capture as hint silent %}
+    <span class="material-symbols-outlined qfc-card-hint" title="{{ card.hint }}" role="img" aria-label="{{ card.hint }}">info</span>
+{% endcapture %}
+{% capture as footer silent %}
+    {% include "admin/dashboards/_footer.html" with since=card.stats.computed_at %}
+{% endcapture %}
+
+{% component "unfold/components/card.html" with title=card.title size="md" action=hint footer=footer %}
+    <div class="flex flex-col gap-2 text-xs">
+        <p class="qfc-card-value">{{ card.value|intcomma }}</p>
+
+        {# Unfold renders every `canvas.chart` with Chart.js, see `unfold/js/app.js` #}
+        <div class="qfc-card-chart">
+            <canvas class="chart" data-type="bar" data-value="{{ card.chart_data }}" data-options="{{ card.chart_options }}"></canvas>
+        </div>
+    </div>
+{% endcomponent %}

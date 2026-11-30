@@ -1,16 +1,26 @@
+import json
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
+from datetime import datetime
 from functools import cached_property
 from operator import attrgetter, itemgetter
 from typing import Any, Generic, TypedDict, TypeVar, cast
 
 from constance import config
 from django.core.cache import cache
+from django.db.models import QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 from django_stubs_ext import StrOrPromise
 
 from qfieldcloud.core.admin_dashboards.utils import (
     DASHBOARD_PERIODS,
+    BarKind,
+    get_bar_chart_options,
+    get_bar_heights,
+    get_bar_kind,
+    get_bar_labels,
+    get_bar_positions,
     get_period,
     get_period_context,
 )
@@ -137,6 +147,94 @@ class StatBreakdownCard(StatCard[StatsT]):
         breakdown.sort(key=itemgetter("count"), reverse=True)
 
         return breakdown
+
+
+class BarChartSeries(TypedDict):
+    # Identifies the series in the cached stats, e.g. a job type.
+    key: str
+    # The name of the series in the legend and the tooltip, e.g. "Package".
+    label: StrOrPromise
+    # The items counted in the bars, by their `created_at`.
+    queryset: QuerySet[Any]
+    # The color of the bars, a CSS color or a `var(--...)` of the admin theme.
+    color: str
+
+
+class BarChartStats(TypedDict):
+    # When each bar starts, oldest first.
+    bars: list[datetime]
+    # What each bar covers, an hour, a calendar day or a week.
+    bar_kind: BarKind
+    # The height of each bar, per series `key`.
+    counts_by_series: dict[str, list[int]]
+    # The sum of all bars of all series.
+    total: int
+    computed_at: datetime
+
+
+class BarChartCard(BaseCard[BarChartStats]):
+    """A card with a bar chart of the items created in the period, rendered by `bar_chart.html`.
+
+    A bar covers an hour, a calendar day or a week, depending on how long the period is, see `get_bar_kind`.
+    Several series are stacked in the same bars.
+
+    Attributes:
+        value: the total of all bars, shown as the big number
+        chart_data: the `Chart.js` data as `JSON`, with the labels of the bars and a dataset per series
+        chart_options: the `Chart.js` options as `JSON`, see `get_bar_chart_options`
+    """
+
+    template = "admin/dashboards/bar_chart.html"
+
+    @abstractmethod
+    def get_series(self) -> list[BarChartSeries]:
+        """Returns the series of the chart, each counted in its own bars."""
+
+    def compute_stats(self) -> BarChartStats:
+        bar_kind = get_bar_kind(self.period_duration)
+        bars = get_bar_positions(self.period_duration)
+        counts_by_series: dict[str, list[int]] = {}
+        total = 0
+
+        for series in self.get_series():
+            counts = get_bar_heights(series["queryset"], bars, bar_kind)
+            counts_by_series[series["key"]] = counts
+            total += sum(counts)
+
+        return {
+            "bars": bars,
+            "bar_kind": bar_kind,
+            "counts_by_series": counts_by_series,
+            "total": total,
+            "computed_at": timezone.now(),
+        }
+
+    @property
+    def value(self) -> int:
+        return self.stats["total"]
+
+    @property
+    def chart_data(self) -> str:
+        datasets = []
+        for series in self.get_series():
+            datasets.append(
+                {
+                    "label": str(series["label"]),
+                    "data": self.stats["counts_by_series"][series["key"]],
+                    "backgroundColor": series["color"],
+                }
+            )
+
+        # the labels are made on every view and not cached, so "Today" or "This hour" follows the current time
+        labels = get_bar_labels(self.stats["bars"], self.stats["bar_kind"])
+
+        return json.dumps({"labels": labels, "datasets": datasets})
+
+    @property
+    def chart_options(self) -> str:
+        multiple_series = len(self.get_series()) > 1
+
+        return json.dumps(get_bar_chart_options(multiple_series))
 
 
 class CardRegistry:
