@@ -39,7 +39,7 @@ class BaseCard(ABC, Generic[StatsT]):
         title: the title at the top of the card
         hint: the text shown when hovering the info icon
         order: the position on the dashboard, lowest first
-        cache_version: bump it whenever the shape of the stats changes, so stale cached stats are ignored
+        version: bump it whenever the shape of the stats changes, so stale cached stats are ignored
         period: the key of the picked period in `DASHBOARD_PERIODS`
         period_duration: how far back from now the picked period goes
     """
@@ -49,7 +49,7 @@ class BaseCard(ABC, Generic[StatsT]):
     title: StrOrPromise
     hint: StrOrPromise
     order = 0
-    cache_version = 1
+    version = 1
 
     def __init__(self, period: str) -> None:
         self.period = period
@@ -58,7 +58,7 @@ class BaseCard(ABC, Generic[StatsT]):
     @classmethod
     def get_cache_key(cls, period: str) -> str:
         """Returns the cache key of the stats of the card for a given `period`."""
-        return f"admin:dashboard:{cls.name}:{period}:v{cls.cache_version}"
+        return f"admin:dashboard:{cls.name}:{period}:v{cls.version}"
 
     @abstractmethod
     def compute_stats(self) -> StatsT:
