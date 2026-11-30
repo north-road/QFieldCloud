@@ -12,5 +12,8 @@ Args:
 </div>
 
 <div class="qfc-dashboard">
-    {% include dashboard_card.template with card=dashboard_card %}
+    {# the `columns` and `rows` of the card are how many grid cells it spans #}
+    <div class="qfc-dashboard-cell" style="--qfc-columns: {{ dashboard_card.columns }}; --qfc-rows: {{ dashboard_card.rows }}">
+        {% include dashboard_card.template with card=dashboard_card %}
+    </div>
 </div>

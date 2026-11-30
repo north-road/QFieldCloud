@@ -249,7 +249,7 @@
 
 .qfc-dashboard {
     display: grid;
-    grid-template-columns: minmax(15rem, 1fr) 2fr 2fr;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
@@ -258,9 +258,25 @@
     min-width: 0;
 }
 
+/* the grid cell of a card, spanning the `columns` and `rows` of the card, see `admin/index.html` */
+.qfc-dashboard-cell {
+    grid-column: span var(--qfc-columns);
+    grid-row: span var(--qfc-rows);
+}
+
+/* the card fills its cell, as the grid only stretches the cell itself */
+.qfc-dashboard-cell > * {
+    height: 100%;
+}
+
 @media (max-width: 1024px) {
     .qfc-dashboard {
         grid-template-columns: 1fr;
+    }
+
+    .qfc-dashboard-cell {
+        grid-column: auto;
+        grid-row: auto;
     }
 }
 

@@ -21,6 +21,8 @@ class NewJobsCard(BarChartCard):
     title = _("Jobs")
     hint = _("Jobs created in a given period of time, per job type.")
     order = 2
+    columns = 2
+    rows = 2
 
     def get_series(self) -> list[BarChartSeries]:
         series: list[BarChartSeries] = []

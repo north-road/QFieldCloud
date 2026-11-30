@@ -49,6 +49,8 @@ class BaseCard(ABC, Generic[StatsT]):
         title: the title at the top of the card
         hint: the text shown when hovering the info icon
         order: the position on the dashboard, lowest first
+        columns: how many columns of the dashboard grid the card spans
+        rows: how many rows of the dashboard grid the card spans
         uses_period: whether the stats depend on the period, otherwise they are computed and cached once for every period
         version: bump it whenever the shape of the stats changes, so stale cached stats are ignored
         period: the key of the picked period in `DASHBOARD_PERIODS`
@@ -60,6 +62,8 @@ class BaseCard(ABC, Generic[StatsT]):
     title: StrOrPromise
     hint: StrOrPromise
     order = 0
+    columns = 1
+    rows = 1
     uses_period = True
     version = 1
 

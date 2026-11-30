@@ -92,6 +92,7 @@ class ActiveUsersByClientTypeCard(ActiveUsersCard, StatBreakdownCard[ActiveUsers
         "The total counts each user once, and a user using several clients shows up in multiple rows below. "
         "Worked on projects counts the users who also have pushed a delta or triggered a job."
     )
+    columns = 5
 
     @property
     def subvalue_count(self) -> int:

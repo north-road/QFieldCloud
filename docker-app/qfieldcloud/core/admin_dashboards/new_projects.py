@@ -15,6 +15,8 @@ class NewProjectsCard(BarChartCard):
         "Projects created in a given period of time. Deleted projects are not counted."
     )
     order = 1
+    columns = 2
+    rows = 2
 
     def get_series(self) -> list[BarChartSeries]:
         return [
