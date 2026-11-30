@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from functools import cached_property
-from operator import attrgetter
+from operator import attrgetter, itemgetter
 from typing import Any, Generic, TypeVar
 
 from django.core.cache import cache
@@ -10,6 +10,7 @@ from django_stubs_ext import StrOrPromise
 
 from qfieldcloud.core.admin_dashboards.utils import (
     DASHBOARD_PERIODS,
+    DashboardCardBreakdownRow,
     get_or_compute_cached,
     get_period,
     get_period_context,
@@ -76,6 +77,49 @@ class StatCard(BaseCard[StatsT]):
     @abstractmethod
     def value(self) -> int | str:
         """Returns the big number, a count or an already formatted value such as a file size."""
+
+
+class StatBreakdownCard(StatCard[StatsT]):
+    """A stat card with rows below the big number that split it into parts, each with a bar showing its share.
+
+    Attributes:
+        value: the big number, a count the shares of the rows are calculated from
+        breakdown: the rows, built from `get_counts_by_label`
+    """
+
+    @property
+    @abstractmethod
+    def value(self) -> int:
+        """Returns the big number, the count the shares of the rows are calculated from."""
+
+    @abstractmethod
+    def get_counts_by_label(self) -> list[tuple[StrOrPromise, int]]:
+        """Returns the label and the count of each row."""
+
+    def get_percent(self, count: int) -> int:
+        """Returns the share of the `count` in the `value` in percent."""
+        return round(count * 100 / max(self.value, 1))
+
+    @property
+    def breakdown(self) -> list[DashboardCardBreakdownRow]:
+        """Returns the rows, without the ones with a count of 0 and sorted by count, biggest first."""
+        breakdown: list[DashboardCardBreakdownRow] = []
+
+        for label, count in self.get_counts_by_label():
+            if count == 0:
+                continue
+
+            breakdown.append(
+                {
+                    "label": label,
+                    "count": count,
+                    "percent": self.get_percent(count),
+                }
+            )
+
+        breakdown.sort(key=itemgetter("count"), reverse=True)
+
+        return breakdown
 
 
 class CardRegistry:

@@ -6,10 +6,10 @@ from django.test import TestCase
 from django.utils import timezone
 
 from qfieldcloud.authentication.models import AuthToken
-from qfieldcloud.core.admin_dashboards import clear_admin_dashboards_cache
+from qfieldcloud.core.admin import qfc_admin_site
 from qfieldcloud.core.admin_dashboards.active_users import (
-    compute_active_users_stats,
-    get_active_users_stats,
+    ActiveUsersByClientTypeCard,
+    ActiveUsersCard,
 )
 from qfieldcloud.core.admin_dashboards.utils import get_period
 from qfieldcloud.core.models import (
@@ -58,9 +58,9 @@ class QfcTestCase(TestCase):
     def setUp(self):
         setup_subscription_plans()
         # memcached is not reset between tests
-        clear_admin_dashboards_cache()
+        qfc_admin_site.card_registry.clear_cache()
 
-    def test_compute_active_users_stats_counts_distinct_active_persons(self):
+    def test_active_users_card_counts_distinct_active_persons(self):
         web_user = create_person("web_user")
         set_last_login(web_user, days_ago=1)
 
@@ -104,7 +104,7 @@ class QfcTestCase(TestCase):
             content={},
         )
 
-        stats = compute_active_users_stats(period_duration=timedelta(days=30))
+        stats = ActiveUsersCard("30d").compute_stats()
 
         with self.subTest(
             "Test that the 'total' counts each active person once and skips 'outdated', 'deactivated', 'worker-only' and 'organization' accounts"
@@ -132,25 +132,33 @@ class QfcTestCase(TestCase):
                 },
             )
 
-    def test_get_active_users_stats_serves_cached_stats_until_cleared(self):
+    def test_active_users_card_serves_cached_stats_until_cleared(self):
         set_last_login(create_person("user1"), days_ago=1)
-        get_active_users_stats("30d")
+        ActiveUsersCard("30d").stats
         set_last_login(create_person("user2"), days_ago=1)
 
         with self.subTest(
             "Test the next read returns the cached stats without querying"
         ):
             with self.assertNumQueries(0):
-                stats = get_active_users_stats("30d")
+                stats = ActiveUsersCard("30d").stats
 
             self.assertEqual(stats["total_active_users"], 1)
 
         with self.subTest(
-            "Test clearing the cache makes the next read recompute the stats"
+            "Test the by client type card reads the same cached stats without querying"
         ):
-            clear_admin_dashboards_cache()
+            with self.assertNumQueries(0):
+                stats = ActiveUsersByClientTypeCard("30d").stats
 
-            self.assertEqual(get_active_users_stats("30d")["total_active_users"], 2)
+            self.assertEqual(stats["total_active_users"], 1)
+
+        with self.subTest(
+            "Test the registry clearing the cache makes the next read recompute the stats"
+        ):
+            qfc_admin_site.card_registry.clear_cache()
+
+            self.assertEqual(ActiveUsersCard("30d").stats["total_active_users"], 2)
 
     def test_get_period_falls_back_to_30_days_for_an_unknown_period(self):
         self.assertEqual(get_period(QueryDict("period=365d")), "30d")

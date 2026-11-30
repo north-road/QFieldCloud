@@ -7,10 +7,8 @@ from django.utils import timezone
 
 from qfieldcloud.authentication.models import AuthToken
 from qfieldcloud.core.admin import QFieldCloudModelAdmin, qfc_admin_site
-from qfieldcloud.core.admin_dashboards.active_users import (
-    get_active_users_by_client_type_card,
-)
-from qfieldcloud.core.admin_dashboards.utils import get_dashboard_card_context
+from qfieldcloud.core.admin_dashboards.active_users import ActiveUsersByClientTypeCard
+from qfieldcloud.core.admin_dashboards.base import get_dashboard_card_context
 
 if TYPE_CHECKING:
     from django_stubs_ext import StrOrPromise
@@ -86,7 +84,7 @@ class AuthTokenAdmin(QFieldCloudModelAdmin):
             extra_context = {}
 
         extra_context.update(
-            get_dashboard_card_context(request, get_active_users_by_client_type_card)
+            get_dashboard_card_context(request, ActiveUsersByClientTypeCard)
         )
 
         return super().changelist_view(request, extra_context)

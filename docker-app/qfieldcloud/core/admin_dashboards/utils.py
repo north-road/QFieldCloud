@@ -1,11 +1,11 @@
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 from functools import partial
-from typing import Any, NotRequired, TypedDict, TypeVar, cast
+from typing import Any, TypedDict, TypeVar, cast
 
 from constance import config
 from django.core.cache import cache
-from django.http import HttpRequest, QueryDict
+from django.http import QueryDict
 from django.utils.translation import gettext_lazy as _
 from django_stubs_ext import StrOrPromise
 
@@ -24,28 +24,6 @@ class DashboardCardBreakdownRow(TypedDict):
     count: int
     # How much of the total this row is, from 0 to 100. Also sets how wide its bar is.
     percent: int
-
-
-class DashboardCard(TypedDict):
-    """A card of the admin dashboard, the `Args` of its `template` describe what each key shows."""
-
-    # The template rendering the card, e.g. `admin/dashboards/stat.html`.
-    template: str
-    # The title at the top of the card.
-    title: StrOrPromise
-    # The text shown when hovering the info icon.
-    hint: StrOrPromise
-    # The big number, a count or an already formatted value such as a file size.
-    value: int | str
-    # When the numbers were calculated, shown as "Updated 5 minutes ago".
-    computed_at: datetime
-    # The number at the start of the line below the big number, e.g. "1,543".
-    subvalue_count: NotRequired[int]
-    # The text after it, e.g. "worked on projects (29%)".
-    subvalue_text: NotRequired[str]
-    # The list at the bottom of the card that splits the total into parts, e.g. the active users per client.
-    # Each row shows a label, a number and a bar showing how much of the total it is.
-    breakdown: NotRequired[list[DashboardCardBreakdownRow]]
 
 
 # The periods an admin can pick for the dashboard, each counted back from now.
@@ -79,22 +57,6 @@ def get_period_context(period: str) -> dict[str, Any]:
         "dashboard_period_title": DASHBOARD_PERIODS[period]["title"],
         "dashboard_periods": DASHBOARD_PERIODS,
     }
-
-
-def get_dashboard_card_context(
-    request: HttpRequest, get_card: Callable[[str], DashboardCard]
-) -> dict[str, Any]:
-    """Returns the template context of a single card and its period picker, for an admin page other than the dashboard.
-
-    Args:
-        request: the request, its `period` parameter picks the period
-        get_card: returns the card of a period key.
-    """
-    period = get_period(request.GET)
-    context = get_period_context(period)
-    context["dashboard_card"] = get_card(period)
-
-    return context
 
 
 def get_or_compute_cached(

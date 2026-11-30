@@ -71,7 +71,6 @@ from unfold.widgets import (
     UnfoldAdminSelectWidget,
 )
 
-from qfieldcloud.core.admin_dashboards import clear_admin_dashboards_cache
 from qfieldcloud.core.admin_dashboards.base import CardRegistry, CardT
 from qfieldcloud.core.admin_dashboards.utils import get_period
 from qfieldcloud.core.models import (
@@ -209,7 +208,7 @@ class QfcAdminSite(UnfoldAdminSite):
         if not request.user.is_superuser:  # type: ignore[union-attr]
             raise PermissionDenied
 
-        clear_admin_dashboards_cache()
+        self.card_registry.clear_cache()
         messages.success(request, _("Dashboards have been refreshed."))
 
         index_url = reverse("admin:index", current_app=self.name)
