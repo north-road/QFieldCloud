@@ -1,0 +1,22 @@
+#cloud-config
+# Copy to deploy/cloud-init.yaml, edit the four values below, then pass it as custom data.
+package_update: true
+package_upgrade: false
+packages: [ca-certificates, curl, git]
+
+write_files:
+  - path: /etc/qfc-deploy.conf
+    permissions: '0600'
+    content: |
+      QFC_REPO=https://github.com/YOUR_GITHUB_USER/QFieldCloud
+      QFC_REF=release
+      QFC_HOST=YOUR-LABEL.australiaeast.cloudapp.azure.com
+      LETSENCRYPT_EMAIL=you@example.com
+
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker azureuser
+  - |
+    . /etc/qfc-deploy.conf
+    git clone --branch "$QFC_REF" --recurse-submodules "$QFC_REPO" /opt/QFieldCloud
+  - bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh || echo "bootstrap failed; fix NSG/DNS then rerun: sudo bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh"

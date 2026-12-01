@@ -8,3 +8,5 @@
 # These files are text and should be normalized (Convert crlf => lf)
 *.bash      text eol=lf
 *.sh        text eol=lf
+deploy/*.sh      text eol=lf
+deploy/*.service text eol=lf
