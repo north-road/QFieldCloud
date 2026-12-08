@@ -19,4 +19,4 @@ runcmd:
   - |
     . /etc/qfc-deploy.conf
     git clone --branch "$QFC_REF" --recurse-submodules "$QFC_REPO" /opt/QFieldCloud
-  - bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh || echo "bootstrap failed; fix NSG/DNS then rerun: sudo bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh"
+  - bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh || echo "bootstrap failed; fix NSG/DNS then rerun sudo bash /opt/QFieldCloud/deploy/qfc-bootstrap.sh"

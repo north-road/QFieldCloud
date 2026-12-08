@@ -22,39 +22,68 @@ Four values go in `cloud-init.yaml`, which cloud-init writes to `/etc/qfc-deploy
 ### Script parameters and assumptions
 - `QFC_REPO` is the **origin** repo URL in all scripts
 - `QFC_REPO` is a `git clone`. The **upstream** repo URL is the parent project: `https://github.com/opengisch/QFieldCloud`
-- Git fetch / merge use the **upstream** `release` branch (not `main`)
-- Git checkout / pull use the `QFC_REF` (default value `deploy`) branch or tag of the **origin** repo (not 'main`)
-
-## Local checkout
-
-```bash
-git clone --recurse-submodules https://github.com/<you>/QFieldCloud
-cd QFieldCloud
-git checkout deploy        # not "main"
-git remote add upstream https://github.com/opengisch/QFieldCloud
-```
+- Git fetch / merge uses the **upstream** `release` branch (not `main`)
+- Git checkout / pull uses the `QFC_REF` (default value `deploy`) branch or tag of the **origin** repo (not 'main`)
 
 ## Initial deploy
 
-1. Make sure the `deploy/` files are committed and pushed on the branch named by `QFC_REF`.
-2. Create your launch file:
+0. Make sure the `deploy/` files are committed and pushed on the branch named by `QFC_REF`.
+
+### Deploy from existing Azure VM
+
+1. Local checkout (full)
+
+   ```bash
+   git clone --recurse-submodules https://github.com/<you>/QFieldCloud
+   cd QFieldCloud
+   git checkout deploy        # not "main"
+   git remote add upstream https://github.com/opengisch/QFieldCloud
+   ```
+
+2. Create cloud-init launch file:
 
    ```bash
    cp deploy/cloud-init.yaml.example deploy/cloud-init.yaml
    # edit QFC_REPO, QFC_REF, QFC_HOST, LETSENCRYPT_EMAIL
    ```
 
-3. Create the VM with it as custom data, and open ports 80 and 443 in the NSG:
+### Deploy from Azure "Ephemeral Shell"
+
+1. Local checkout (minimal)
+
+   ```bash
+   git clone --branch deploy https://github.com/<you>/QFieldCloud && cd QFieldCloud
+
+2. Create cloud-init launch file:
+
+   ```bash
+   # edit "< >" items before running
+   git clone --branch deploy https://github.com/<you>/QFieldCloud && cd QFieldCloud
+   sed \
+   -e 's|YOUR_CLONE_REPO_URL|https://github.com/<you>/QFieldCloud|' \
+   -e 's|YOUR_BRANCH|deploy|' \
+   -e 's|YOUR_HOST_LABEL|<your-azure-dns-prefix>|' \
+   -e 's|you@example.com|<you@yourco.com>|' \
+   deploy/cloud-init.yaml.example > deploy/cloud-init.yaml
+   ```
+
+### Both
+
+3. Create the VM with cloud-init.yaml custom data, and open ports 80 and 443 in the NSG:
 
    ```bash
    az vm create ... --custom-data deploy/cloud-init.yaml ...
    ```
 
-4. Watch progress on the VM: `sudo tail -f /var/log/cloud-init-output.log`
-5. When it reports `UP`, create an admin user:
+4. Connect and watch progress on the VM: `sudo tail -f /var/log/cloud-init-output.log`
+
+5. When it reports `UP`, follow the instructions from https://github.com/opengisch/QFieldCloud#launch-a-local-instance
 
    ```bash
-   cd /opt/QFieldCloud && docker compose exec app python manage.py createsuperuser
+   cd /opt/QFieldCloud
+   docker compose exec app python manage.py migrate
+   docker compose exec app python manage.py collectstatic --noinput
+   docker compose exec app python manage.py createsuperuser --username super_user --email super@user.com
    ```
 
 If the bootstrap fails (usually DNS or NSG), fix the cause and re-run it (see below).
