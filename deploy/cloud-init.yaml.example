@@ -8,9 +8,9 @@ write_files:
   - path: /etc/qfc-deploy.conf
     permissions: '0600'
     content: |
-      QFC_REPO=https://github.com/YOUR_GITHUB_USER/QFieldCloud
-      QFC_REF=release
-      QFC_HOST=YOUR-LABEL.australiaeast.cloudapp.azure.com
+      QFC_REPO=YOUR_CLONE_REPO_URL
+      QFC_REF=YOUR_BRANCH
+      QFC_HOST=YOUR_HOST_LABEL.australiaeast.cloudapp.azure.com
       LETSENCRYPT_EMAIL=you@example.com
 
 runcmd:
